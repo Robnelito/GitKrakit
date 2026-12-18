@@ -37,7 +37,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "REMPLACER_PAR_LA_CLE_PUBLIQUE_TAURI",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDExODlEQTgzRDA0QkExQjkKUldTNW9VdlFnOXFKRWVGWkZRR0ZBc1JYT2dyY215Nm0zNG5HZzFYUFhGVUxJWUxKS3lFcjlnTEsK",
       "endpoints": [
         "https://github.com/Robnelito/GitKrakit/releases/download/rust-latest/latest.json"
       ],
