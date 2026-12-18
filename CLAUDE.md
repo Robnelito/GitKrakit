@@ -10,4 +10,4 @@
 
 Un incrément de niveau supérieur remet les niveaux inférieurs à `0`.
 
-`gitkrakit.__version__` est la seule source de vérité (lue par `pyproject.toml`, l'UI, l'updater et le workflow de release). Ne pas dupliquer la version ailleurs.
+`gitkrakit.__version__` est la seule source de vérité (lue par `pyproject.toml`, l'UI, l'updater, les workflows de release et `rust/core/build.rs`). Ne pas dupliquer la version ailleurs : la version `0.0.0` de `rust/Cargo.toml` est fictive.

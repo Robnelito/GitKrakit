@@ -11,3 +11,6 @@ pyu-data/new/
 pyu-data/files/
 pyu-data/deploy/
 *.pyu
+rust/target/
+rust/app/gen/
+rust/app/version.conf.json

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GitKrakit</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <nav id="menubar" aria-label="Menu principal"></nav>
+    <div id="toolbar" role="toolbar" aria-label="Actions principales"></div>
+    <div id="update-banner" hidden>
+      <span id="update-label"></span>
+      <progress id="update-progress" max="100" value="0" hidden></progress>
+      <button id="update-now" class="primary"></button>
+      <button id="update-later">Plus tard</button>
+    </div>
+
+    <main id="main">
+      <aside id="sidebar" class="panel"></aside>
+      <div class="splitter" data-target="sidebar" data-side="left"></div>
+
+      <section id="center">
+        <div id="welcome" class="page"></div>
+        <div id="graph-page" class="page" hidden></div>
+        <div id="diff-page" class="page" hidden></div>
+      </section>
+
+      <div class="splitter" data-target="inspector" data-side="right"></div>
+      <aside id="inspector" hidden>
+        <div class="tabs" role="tablist" aria-label="Inspecteur du dépôt">
+          <button class="tab active" role="tab" data-tab="staging"></button>
+          <button class="tab" role="tab" data-tab="details"></button>
+        </div>
+        <div id="staging" class="tab-panel"></div>
+        <div id="details" class="tab-panel" hidden></div>
+      </aside>
+    </main>
+
+    <section id="terminal" hidden></section>
+
+    <footer id="statusbar">
+      <span id="status-message"></span>
+      <span id="busy" hidden><span id="busy-label"></span><span class="spinner-bar"></span></span>
+      <span id="version"></span>
+    </footer>
+  </div>
+  <div id="overlay"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

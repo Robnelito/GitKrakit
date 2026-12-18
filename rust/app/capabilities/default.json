@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Fenêtre principale : événements et API de base uniquement ; tout le reste passe par les commandes de l'application.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

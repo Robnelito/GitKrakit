@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = ["core", "app"]
+
+[workspace.package]
+# Valeur fictive : la version publiée vient de gitkrakit/__init__.py
+# (lue par core/build.rs, et passée à `cargo tauri build --config` en CI).
+version = "0.0.0"
+edition = "2021"
+rust-version = "1.80"
+publish = false
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true

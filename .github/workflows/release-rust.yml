@@ -1,0 +1,119 @@
+name: Release GitKrakit (Rust)
+
+# Lancement manuel tant que la version Rust coexiste avec la version Python :
+# elle publie sur sa propre release (rust-latest) et ne touche pas au canal
+# PyUpdater (latest-updates) des installations existantes.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gitkrakit-rust-release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Read single-source version
+        id: version
+        run: |
+          $match = Select-String -Path gitkrakit/__init__.py -Pattern '^__version__\s*=\s*"(\d+\.\d+\.\d+)"\s*$'
+          if (-not $match) { throw 'Invalid or missing gitkrakit.__version__' }
+          $version = $match.Matches[0].Groups[1].Value
+          "value=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Run core tests
+        working-directory: rust
+        run: |
+          git config --global user.name "GitKrakit CI"
+          git config --global user.email "ci@example.invalid"
+          cargo test -p gitkrakit-core
+
+      - name: Install Tauri CLI
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Build signed installer
+        working-directory: rust/app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) {
+            throw 'Repository secret TAURI_SIGNING_PRIVATE_KEY is required.'
+          }
+          if ((Get-Content tauri.conf.json -Raw) -match 'REMPLACER_PAR_LA_CLE_PUBLIQUE') {
+            throw 'Set plugins.updater.pubkey in rust/app/tauri.conf.json first.'
+          }
+          # la version vient de gitkrakit/__init__.py, pas de tauri.conf.json
+          @{ version = '${{ steps.version.outputs.value }}' } | ConvertTo-Json | Set-Content version.conf.json -Encoding utf8NoBOM
+          cargo tauri build --config version.conf.json
+
+      - name: Write update manifest
+        id: manifest
+        run: |
+          $bundle = 'rust/target/release/bundle/nsis'
+          $installer = Get-ChildItem "$bundle/*-setup.exe" | Select-Object -First 1
+          if (-not $installer) { throw "No NSIS installer in $bundle" }
+          $signature = (Get-Content "$($installer.FullName).sig" -Raw).Trim()
+          $manifest = [ordered]@{
+            version  = '${{ steps.version.outputs.value }}'
+            notes    = 'GitKrakit ${{ steps.version.outputs.value }}'
+            pub_date = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            platforms = [ordered]@{
+              'windows-x86_64' = [ordered]@{
+                signature = $signature
+                url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/rust-latest/$($installer.Name)"
+              }
+            }
+          }
+          $manifest | ConvertTo-Json -Depth 4 | Set-Content "$bundle/latest.json" -Encoding utf8NoBOM
+          "bundle=$bundle" >> $env:GITHUB_OUTPUT
+
+      - name: Publish update assets
+        run: |
+          gh release view rust-latest --repo $env:GITHUB_REPOSITORY 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create rust-latest `
+              --repo $env:GITHUB_REPOSITORY `
+              --target $env:GITHUB_SHA `
+              --prerelease `
+              --title "GitKrakit (Rust) automatic updates" `
+              --notes "Stable assets consumed by the Tauri updater."
+          }
+          gh release edit rust-latest `
+            --repo $env:GITHUB_REPOSITORY `
+            --title "GitKrakit (Rust) ${{ steps.version.outputs.value }}" `
+            --notes "Signed installer and update manifest for GitKrakit ${{ steps.version.outputs.value }} (Rust)."
+          Get-ChildItem "${{ steps.manifest.outputs.bundle }}" -File | Where-Object { $_.Name -match '(-setup\.exe(\.sig)?|latest\.json)$' } | ForEach-Object {
+            gh release upload rust-latest $_.FullName --repo $env:GITHUB_REPOSITORY --clobber
+          }
+
+      - name: Preserve release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GitKrakit-rust-${{ steps.version.outputs.value }}
+          path: |
+            rust/target/release/bundle/nsis/*-setup.exe
+            rust/target/release/bundle/nsis/*-setup.exe.sig
+            rust/target/release/bundle/nsis/latest.json
+          if-no-files-found: error

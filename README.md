@@ -183,6 +183,36 @@ travail et les opérations Git de base dans un dépôt temporaire :
 python -m unittest discover -s tests -v
 ```
 
+## Version Rust (Tauri)
+
+Le dossier `rust/` contient un portage complet de l'application, en parallèle
+de la version Python :
+
+- `rust/core` : couche métier (git, graphe, diff, Git Flow, espaces de
+  travail, préférences, ACP), sans dépendance d'interface ;
+- `rust/app` : application Tauri 2, qui expose cette couche à l'interface ;
+- `rust/ui` : interface en HTML/CSS/JS sans étape de build.
+
+La version reste lue dans `gitkrakit/__init__.py`. Les espaces de travail
+partagent `~/.gitkrakit/workspaces.json` avec la version Python ; les
+préférences sont dans `~/.gitkrakit/preferences.json`.
+
+Prérequis : [Rust](https://rustup.rs) et la CLI Tauri
+(`cargo install tauri-cli --version "^2" --locked`).
+
+```bash
+cd rust
+cargo test -p gitkrakit-core          # tests de la couche métier
+cd app && cargo tauri dev             # lancement en développement
+```
+
+La publication passe par le workflow manuel `Release GitKrakit (Rust)`, qui
+publie l'installeur NSIS signé et `latest.json` sur la release `rust-latest`.
+Il faut une fois générer une paire de clés (`cargo tauri signer generate`),
+mettre la clé publique dans `plugins.updater.pubkey` de
+`rust/app/tauri.conf.json` et la clé privée dans les secrets
+`TAURI_SIGNING_PRIVATE_KEY` / `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+
 ## Limites connues (par rapport à GitKraken)
 
 - Pas d'IA (résumés de PR, génération de messages de commit, etc.)
