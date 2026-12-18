@@ -155,7 +155,7 @@ class UpdateBanner(QFrame):
         self.progress.hide()
         layout.addWidget(self.progress)
 
-        self.primary_button = QPushButton(app_icon("fetch"), "Mettre à jour")
+        self.primary_button = QPushButton(app_icon("fetch", "#ffffff"), "Mettre à jour")
         self.primary_button.setObjectName("primaryButton")
         self.primary_button.setIconSize(QSize(17, 17))
         self.primary_button.clicked.connect(self.update_requested)
@@ -171,10 +171,10 @@ class UpdateBanner(QFrame):
     def apply_theme(self) -> None:
         self.setStyleSheet(
             f"QFrame#updateBanner {{ background: {theme.ACCENT_SOFT}; "
-            f"border-bottom: 1px solid {theme.ACCENT}; }}"
+            f"border-bottom: 1px solid {theme.BORDER}; }}"
         )
         self.label.setStyleSheet(f"color: {theme.TEXT}; background: transparent;")
-        self.primary_button.setIcon(app_icon("fetch"))
+        self.primary_button.setIcon(app_icon("fetch", "#ffffff"))
 
     def show_available(self, version: str) -> None:
         suffix = f" {version}" if version else ""

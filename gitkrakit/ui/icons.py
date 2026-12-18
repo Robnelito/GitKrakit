@@ -23,6 +23,7 @@ _STATUS_LETTERS = {
 # Every icon uses the same Lucide-like 24 px grid and stroke treatment.
 _ICON_PARTS = {
     "open": '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/>',
+    "search": '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
     "back": '<path d="m15 18-6-6 6-6"/><path d="M9 12h10"/>',
     "forward": '<path d="m9 18 6-6-6-6"/><path d="M15 12H5"/>',
     "fetch": '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
@@ -103,8 +104,8 @@ def logo_icon() -> QIcon:
 
 
 def toolbar_icon(name: str, color: str | None = None) -> QIcon:
-    """Compatibility helper for the main 20 px action bar."""
-    return app_icon(name, color, 20)
+    """Icône de la barre d'actions : grise par défaut, comme les icônes de Notion."""
+    return app_icon(name, color or theme.TEXT_MUTED, 20)
 
 
 @lru_cache(maxsize=None)
@@ -115,8 +116,8 @@ def status_icon(status: str) -> QIcon:
     svg = (
         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" '
         'viewBox="0 0 24 24">'
-        f'<rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="{color}" '
-        f'fill-opacity=".16" stroke="{color}" stroke-width="1.5"/>'
+        f'<rect x="2" y="2" width="20" height="20" rx="4" fill="{color}" '
+        f'fill-opacity=".2"/>'
         f'<text x="12" y="12.5" fill="{color}" text-anchor="middle" '
         f'dominant-baseline="middle" font-family="{theme.UI_FONT_FAMILY}, sans-serif" '
         f'font-size="11" font-weight="700">{letter}</text></svg>'

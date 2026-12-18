@@ -34,9 +34,11 @@ class StagingPanel(QWidget):
         super().__init__(parent)
         self._staged_count = 0
         layout = QVBoxLayout(self)
-        layout.setSpacing(8)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(6)
 
-        self.unstaged_label = QLabel("MODIFICATIONS · 0")
+        self.unstaged_label = QLabel("Modifications · 0")
+        self.unstaged_label.setObjectName("sectionTitle")
         self.unstaged_label.setToolTip("Fichiers modifiés qui ne seront pas dans le prochain commit")
         unstaged_header = QHBoxLayout()
         unstaged_header.setContentsMargins(0, 0, 0, 0)
@@ -67,7 +69,9 @@ class StagingPanel(QWidget):
         self.stage_btn.clicked.connect(self._emit_stage)
         layout.addWidget(self.stage_btn)
 
-        self.staged_label = QLabel("PRÊTS À COMMITTER · 0")
+        layout.addSpacing(6)
+        self.staged_label = QLabel("Prêts à committer · 0")
+        self.staged_label.setObjectName("sectionTitle")
         self.staged_label.setToolTip("Fichiers inclus dans le prochain commit")
         staged_header = QHBoxLayout()
         staged_header.setContentsMargins(0, 0, 0, 0)
@@ -98,7 +102,10 @@ class StagingPanel(QWidget):
         self.unstage_btn.clicked.connect(self._emit_unstage)
         layout.addWidget(self.unstage_btn)
 
-        layout.addWidget(QLabel("MESSAGE DU COMMIT"))
+        layout.addSpacing(6)
+        commit_title = QLabel("Message du commit")
+        commit_title.setObjectName("sectionTitle")
+        layout.addWidget(commit_title)
         self.commit_message_edit = QPlainTextEdit()
         self.commit_message_edit.setObjectName("commitMessageEdit")
         self.commit_message_edit.setPlaceholderText("Résume clairement la modification…")
@@ -121,7 +128,7 @@ class StagingPanel(QWidget):
         generator_row.addWidget(self.generate_btn)
         layout.addLayout(generator_row)
 
-        self.commit_btn = QPushButton(app_icon("commit"), "Créer le commit")
+        self.commit_btn = QPushButton(app_icon("commit", "#ffffff"), "Créer le commit")
         self.commit_btn.setIconSize(QSize(18, 18))
         self.commit_btn.setObjectName("primaryButton")
         self.commit_btn.setShortcut("Ctrl+Return")
@@ -136,7 +143,7 @@ class StagingPanel(QWidget):
         self.stage_all_btn.setIcon(app_icon("forward"))
         self.unstage_all_btn.setIcon(app_icon("back"))
         self.generate_btn.setIcon(app_icon("sparkles"))
-        self.commit_btn.setIcon(app_icon("commit"))
+        self.commit_btn.setIcon(app_icon("commit", "#ffffff"))
         for list_widget in (self.unstaged_list, self.staged_list):
             for index in range(list_widget.count()):
                 item = list_widget.item(index)
@@ -146,8 +153,8 @@ class StagingPanel(QWidget):
         self._staged_count = len(staged)
         self._fill(self.staged_list, staged)
         self._fill(self.unstaged_list, unstaged)
-        self.staged_label.setText(f"PRÊTS À COMMITTER · {len(staged)}")
-        self.unstaged_label.setText(f"MODIFICATIONS · {len(unstaged)}")
+        self.staged_label.setText(f"Prêts à committer · {len(staged)}")
+        self.unstaged_label.setText(f"Modifications · {len(unstaged)}")
         self._update_buttons()
 
     @staticmethod

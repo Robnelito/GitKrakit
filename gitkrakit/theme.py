@@ -72,30 +72,38 @@ def configure_fonts(app) -> None:
     ui_font.setHintingPreference(QFont.HintingPreference.PreferVerticalHinting)
     app.setFont(ui_font)
 
+# Palettes inspirées de Notion : fonds chauds et neutres, séparateurs à
+# peine visibles, un seul bleu d'accent et les teintes de tags de Notion
+# (vert, bleu, orange, rose, violet, jaune, marron, rouge) pour les
+# statuts de fichiers et les branches du graphe.
 _DARK = {
     "colors": (
-        "#0d1117", "#161b22", "#21262d", "#30363d", "#c9d1d9",
-        "#8b949e", "#ffffff", "#58a6ff", "#1f6feb", "#172b42",
+        # BACKGROUND, PANEL_BG, SURFACE, BORDER, TEXT,
+        "#191919", "#202020", "#2c2c2c", "#2f2f2f", "#d4d4d4",
+        # TEXT_MUTED, HIGHLIGHT, ACCENT, ACCENT_DIM, ACCENT_SOFT
+        "#9b9b9b", "#ffffff", "#2383e2", "#0077d4", "#1b2e41",
     ),
+    "extra": {"elevated": "#252525", "input": "#252525", "scroll": "#474747"},
     "status": {
-        "modified": "#e3b341", "added": "#3fb950", "deleted": "#f85149",
-        "renamed": "#58a6ff", "copied": "#58a6ff", "untracked": "#8b949e",
-        "conflict": "#f0883e", "typechange": "#e3b341",
+        "modified": "#ca9849", "added": "#529e72", "deleted": "#df5452",
+        "renamed": "#379ad3", "copied": "#379ad3", "untracked": "#9b9b9b",
+        "conflict": "#c77d48", "typechange": "#ca9849",
     },
-    "lanes": ["#3fb950", "#58a6ff", "#f0883e", "#db61a2", "#a371f7", "#e3b341", "#39c5cf", "#f85149"],
+    "lanes": ["#529e72", "#379ad3", "#c77d48", "#d15796", "#9d68d3", "#ca9849", "#ba856f", "#df5452"],
 }
 
 _LIGHT = {
     "colors": (
-        "#f6f8fa", "#ffffff", "#f0f3f6", "#d0d7de", "#24292f",
-        "#57606a", "#ffffff", "#0969da", "#0550ae", "#ddf4ff",
+        "#ffffff", "#f7f7f5", "#ececeb", "#e9e9e7", "#37352f",
+        "#787774", "#ffffff", "#2383e2", "#0077d4", "#e0eefb",
     ),
+    "extra": {"elevated": "#ffffff", "input": "#f7f6f3", "scroll": "#d3d1cb"},
     "status": {
-        "modified": "#9a6700", "added": "#1a7f37", "deleted": "#cf222e",
-        "renamed": "#0969da", "copied": "#0969da", "untracked": "#57606a",
-        "conflict": "#bc4c00", "typechange": "#9a6700",
+        "modified": "#cb912f", "added": "#448361", "deleted": "#d44c47",
+        "renamed": "#337ea9", "copied": "#337ea9", "untracked": "#787774",
+        "conflict": "#d9730d", "typechange": "#cb912f",
     },
-    "lanes": ["#1a7f37", "#0969da", "#bc4c00", "#bf3989", "#8250df", "#9a6700", "#1b7c83", "#cf222e"],
+    "lanes": ["#448361", "#337ea9", "#d9730d", "#c14c8a", "#9065b0", "#cb912f", "#9f6b53", "#d44c47"],
 }
 
 STATUS_COLORS: dict[str, str] = {}
@@ -149,10 +157,14 @@ def _tinted(palette: dict, hue: int) -> dict:
 def _set_palette(palette: dict, effective_mode: str) -> None:
     global BACKGROUND, PANEL_BG, SURFACE, BORDER, TEXT, TEXT_MUTED
     global HIGHLIGHT, ACCENT, ACCENT_DIM, ACCENT_SOFT, CURRENT_EFFECTIVE_MODE
+    global ELEVATED, INPUT_BG, SCROLL_THUMB
     (
         BACKGROUND, PANEL_BG, SURFACE, BORDER, TEXT, TEXT_MUTED,
         HIGHLIGHT, ACCENT, ACCENT_DIM, ACCENT_SOFT,
     ) = palette["colors"]
+    ELEVATED = palette["extra"]["elevated"]
+    INPUT_BG = palette["extra"]["input"]
+    SCROLL_THUMB = palette["extra"]["scroll"]
     STATUS_COLORS.clear()
     STATUS_COLORS.update(palette["status"])
     LANE_COLORS[:] = palette["lanes"]
@@ -192,6 +204,8 @@ def resolve_theme_mode(mode: str, system_dark: bool) -> str:
 
 
 def build_stylesheet() -> str:
+    """Feuille de style « Notion-like » : surfaces plates, aucune ombre,
+    séparateurs d'un pixel, survols en gris chaud et un seul bleu d'accent."""
     return f"""
 QWidget {{
     background-color: {BACKGROUND};
@@ -200,120 +214,135 @@ QWidget {{
     font-size: 10pt;
 }}
 
-/* ---- listes / arbres ---- */
+/* ---- listes / arbres : lignes plates, survol gris, sélection bleu pâle ---- */
 QListWidget, QTreeWidget {{
-    background-color: {PANEL_BG};
-    border: 1px solid {BORDER};
-    border-radius: 6px;
-    padding: 2px;
+    background-color: transparent;
+    border: none;
+    padding: 0;
     outline: none;
 }}
 QListWidget::item, QTreeWidget::item {{
-    padding: 3px 6px;
+    color: {TEXT};
+    padding: 4px 6px;
     border-radius: 4px;
 }}
 QListWidget::item:hover, QTreeWidget::item:hover {{
     background-color: {SURFACE};
 }}
 QListWidget::item:selected, QTreeWidget::item:selected {{
-    background-color: {ACCENT_DIM};
-    color: {HIGHLIGHT};
+    background-color: {ACCENT_SOFT};
+    color: {TEXT};
 }}
 
 /* ---- barre latérale ---- */
+QWidget#sidebarPanel, QWidget#sidebarSection, QWidget#sidebarGroupHeader {{
+    background-color: {PANEL_BG};
+    border: none;
+}}
 QTreeWidget#sidebarTree {{
     background-color: {PANEL_BG};
     border: none;
-    border-radius: 0;
-    padding: 3px 7px 8px 4px;
-    outline: none;
+    padding: 0 6px 8px 4px;
 }}
 QTreeWidget#sidebarTree::item {{
     color: {TEXT};
-    min-height: 22px;
-    padding: 2px 6px;
-    margin: 1px 0;
+    min-height: 24px;
+    padding: 1px 4px;
+    margin: 0;
     border: none;
-    border-radius: 6px;
+    border-radius: 4px;
 }}
 QTreeWidget#sidebarTree::item:hover {{
     background-color: {SURFACE};
 }}
 QTreeWidget#sidebarTree::item:selected {{
-    background-color: {ACCENT_SOFT};
+    background-color: {SURFACE};
     color: {TEXT};
 }}
-QWidget#sidebarGroupHeader {{
-    background-color: {PANEL_BG};
-    border: none;
-}}
 QLineEdit#sidebarFilter {{
-    background-color: {SURFACE};
+    background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 8px;
-    padding: 7px 10px;
-    font-family: "{UI_FONT_FAMILY}", sans-serif;
+    border-radius: 4px;
+    padding: 5px 8px;
+    color: {TEXT};
 }}
 QLineEdit#sidebarFilter:hover {{
-    border-color: {BORDER};
+    background-color: {SURFACE};
 }}
 QLineEdit#sidebarFilter:focus {{
-    background-color: {PANEL_BG};
+    background-color: {INPUT_BG};
     border-color: {ACCENT};
 }}
 
-/* ---- zones de texte ---- */
+/* ---- titres de section (petit, gris, semi-gras) ---- */
+QLabel#sectionTitle {{
+    color: {TEXT_MUTED};
+    font-size: 8.5pt;
+    font-weight: 600;
+    background: transparent;
+    padding: 0 2px;
+}}
+
+/* ---- champs de saisie ---- */
 QTextEdit, QPlainTextEdit {{
-    background-color: {PANEL_BG};
+    background-color: {INPUT_BG};
     border: 1px solid {BORDER};
-    border-radius: 6px;
-    padding: 5px;
+    border-radius: 4px;
+    padding: 6px;
     font-family: "{MONO_FONT_FAMILY}", monospace;
+    selection-background-color: {ACCENT_SOFT};
+    selection-color: {TEXT};
 }}
 QTextEdit:focus, QPlainTextEdit:focus {{
     border-color: {ACCENT};
 }}
 QLineEdit {{
-    background-color: {PANEL_BG};
+    background-color: {INPUT_BG};
     border: 1px solid {BORDER};
-    border-radius: 6px;
-    padding: 4px 8px;
+    border-radius: 4px;
+    padding: 5px 8px;
     font-family: "{UI_FONT_FAMILY}", sans-serif;
+    selection-background-color: {ACCENT_SOFT};
+    selection-color: {TEXT};
 }}
 QLineEdit:focus {{
-    border: 1px solid {ACCENT};
+    border-color: {ACCENT};
 }}
 QComboBox {{
-    background-color: {PANEL_BG};
+    background-color: transparent;
+    border: 1px solid {BORDER};
+    border-radius: 4px;
+    padding: 5px 8px;
+}}
+QComboBox:hover {{ background-color: {SURFACE}; }}
+QComboBox:focus {{ border-color: {ACCENT}; }}
+QComboBox::drop-down {{ border: none; width: 20px; }}
+QComboBox QAbstractItemView {{
+    background-color: {ELEVATED};
     border: 1px solid {BORDER};
     border-radius: 6px;
-    padding: 6px 8px;
-}}
-QComboBox:focus {{ border-color: {ACCENT}; }}
-QComboBox::drop-down {{ border: none; width: 22px; }}
-QComboBox QAbstractItemView {{
-    background-color: {PANEL_BG};
-    border: 1px solid {BORDER};
-    selection-background-color: {ACCENT_DIM};
+    padding: 4px;
+    outline: none;
+    selection-background-color: {SURFACE};
+    selection-color: {TEXT};
 }}
 
-/* ---- boutons ---- */
+/* ---- boutons : fantômes par défaut, bleu plein pour l'action principale ---- */
 QPushButton {{
-    background-color: {SURFACE};
+    color: {TEXT};
+    background-color: transparent;
     border: 1px solid {BORDER};
-    padding: 7px 12px;
-    border-radius: 6px;
+    padding: 6px 12px;
+    border-radius: 4px;
 }}
 QPushButton:hover {{
-    background-color: {BORDER};
-    border-color: {TEXT_MUTED};
+    background-color: {SURFACE};
 }}
 QPushButton:pressed {{
-    background-color: {ACCENT_DIM};
-    color: {HIGHLIGHT};
+    background-color: {BORDER};
 }}
 QPushButton:focus, QToolButton:focus {{
-    border: 1px solid {ACCENT};
+    border-color: {ACCENT};
 }}
 QPushButton:disabled, QToolButton:disabled {{
     color: {TEXT_MUTED};
@@ -321,126 +350,111 @@ QPushButton:disabled, QToolButton:disabled {{
     border-color: {BORDER};
 }}
 QPushButton#primaryButton {{
-    color: {HIGHLIGHT};
-    background-color: {ACCENT_DIM};
-    border-color: {ACCENT};
+    color: #ffffff;
+    background-color: {ACCENT};
+    border: 1px solid {ACCENT};
     font-weight: 600;
 }}
 QPushButton#primaryButton:hover {{
-    background-color: {ACCENT};
+    background-color: {ACCENT_DIM};
+    border-color: {ACCENT_DIM};
 }}
 QPushButton#primaryButton:disabled {{
     color: {TEXT_MUTED};
     background-color: {SURFACE};
-    border-color: {BORDER};
+    border-color: {SURFACE};
 }}
-QPushButton#compactButton {{
+QPushButton#compactButton, QPushButton#ghostButton {{
     color: {TEXT_MUTED};
     background-color: transparent;
     border-color: transparent;
-    padding: 4px 7px;
+    padding: 3px 6px;
     font-size: 8.5pt;
 }}
-QPushButton#compactButton:hover {{
+QPushButton#ghostButton {{
+    font-size: 10pt;
+    padding: 5px 8px;
+}}
+QPushButton#compactButton:hover, QPushButton#ghostButton:hover {{
     color: {TEXT};
     background-color: {SURFACE};
-    border-color: {BORDER};
 }}
-QPushButton#compactButton:disabled {{
+QPushButton#compactButton:disabled, QPushButton#ghostButton:disabled {{
     color: {TEXT_MUTED};
     background-color: transparent;
     border-color: transparent;
 }}
-
-/* ---- barre d'outils ---- */
-QToolBar {{
-    background-color: {PANEL_BG};
-    border: none;
-    padding: 3px;
-    spacing: 2px;
+QToolButton {{
+    color: {TEXT};
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    padding: 4px 8px;
 }}
-QToolBar QToolButton {{
-    background: transparent;
-    padding: 5px 10px;
-    border-radius: 6px;
-}}
-QToolBar QToolButton:hover {{
+QToolButton:hover {{
     background-color: {SURFACE};
 }}
-QToolBar QToolButton:pressed {{
-    background-color: {ACCENT_DIM};
+
+/* ---- barre d'outils : en-tête de page plat ---- */
+QToolBar {{
+    background-color: {BACKGROUND};
+    border: none;
+    padding: 2px;
+    spacing: 2px;
 }}
 QToolBar::separator {{
     background-color: {BORDER};
     width: 1px;
-    margin: 4px 6px;
+    margin: 8px 6px;
 }}
 QPlainTextEdit#commitMessageEdit {{
     font-family: "{UI_FONT_FAMILY}", sans-serif;
+    font-size: 10pt;
 }}
 QPlainTextEdit#terminalOutput, QLineEdit#terminalInput {{
     font-family: "{MONO_FONT_FAMILY}", monospace;
 }}
 
-/* ---- barre d'actions principale ---- */
 QToolBar#mainToolbar {{
-    background-color: {PANEL_BG};
+    background-color: {BACKGROUND};
     border: none;
     border-bottom: 1px solid {BORDER};
-    padding: 6px 10px;
+    padding: 5px 10px;
     spacing: 0;
 }}
-QToolBar#mainToolbar QWidget#toolbarGroup {{
-    background-color: {BACKGROUND};
-    border: 1px solid {BORDER};
-    border-radius: 9px;
-}}
+QToolBar#mainToolbar QWidget#toolbarGroup,
 QToolBar#mainToolbar QWidget#toolbarGap,
 QToolBar#mainToolbar QWidget#toolbarStretch {{
     background-color: transparent;
     border: none;
 }}
 QToolBar#mainToolbar QToolButton {{
-    color: {TEXT_MUTED};
+    color: {TEXT};
     background-color: transparent;
     border: 1px solid transparent;
-    border-radius: 7px;
-    padding: 6px 9px;
+    border-radius: 4px;
+    padding: 4px 8px;
     margin: 0;
-    font-size: 9pt;
-    font-weight: 500;
+    font-size: 9.5pt;
 }}
 QToolBar#mainToolbar QToolButton:hover {{
-    color: {TEXT};
     background-color: {SURFACE};
-    border-color: transparent;
 }}
 QToolBar#mainToolbar QToolButton:pressed,
 QToolBar#mainToolbar QToolButton:checked {{
-    color: {TEXT};
-    background-color: {ACCENT_SOFT};
-    border-color: {ACCENT_DIM};
+    background-color: {BORDER};
 }}
 QToolBar#mainToolbar QToolButton:disabled {{
     color: {TEXT_MUTED};
     background-color: transparent;
-    border-color: transparent;
 }}
 QToolBar#mainToolbar QToolButton#toolbarPrimaryButton {{
-    color: {TEXT};
-    background-color: {SURFACE};
-    border-color: {BORDER};
-    padding-left: 11px;
-    padding-right: 11px;
-}}
-QToolBar#mainToolbar QToolButton#toolbarPrimaryButton:hover {{
-    color: {TEXT};
-    border-color: {TEXT_MUTED};
+    font-weight: 600;
 }}
 QToolBar#mainToolbar QToolButton#toolbarUtilityButton {{
-    min-width: 30px;
-    padding-left: 6px;
-    padding-right: 6px;
+    min-width: 26px;
+    padding-left: 5px;
+    padding-right: 5px;
 }}
 QToolBar#mainToolbar QToolButton#toolbarMenuButton::menu-indicator {{
     subcontrol-origin: padding;
@@ -453,16 +467,17 @@ QToolBar#mainToolbar QToolButton#toolbarMenuButton {{
     padding-right: 18px;
 }}
 
-/* ---- onglets ---- */
+/* ---- onglets : texte gris, onglet actif souligné en couleur de texte ---- */
 QTabWidget::pane {{
-    border: 1px solid {BORDER};
-    border-radius: 6px;
+    border: none;
+    border-top: 1px solid {BORDER};
     top: -1px;
 }}
 QTabBar::tab {{
     background: transparent;
     color: {TEXT_MUTED};
-    padding: 6px 14px;
+    padding: 7px 12px;
+    border: none;
     border-bottom: 2px solid transparent;
 }}
 QTabBar::tab:hover {{
@@ -470,10 +485,9 @@ QTabBar::tab:hover {{
 }}
 QTabBar::tab:selected {{
     color: {TEXT};
-    border-bottom: 2px solid {ACCENT};
+    border-bottom: 2px solid {TEXT};
 }}
 
-/* ---- onglets de l'inspecteur droit ---- */
 QTabWidget#inspectorTabs::pane {{
     background-color: {BACKGROUND};
     border: none;
@@ -481,87 +495,91 @@ QTabWidget#inspectorTabs::pane {{
     top: 0;
 }}
 QTabBar#inspectorTabBar {{
-    background-color: {PANEL_BG};
+    background-color: {BACKGROUND};
 }}
 QTabBar#inspectorTabBar::tab {{
     color: {TEXT_MUTED};
     background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: 7px;
-    margin: 6px 3px;
-    padding: 7px 12px;
-    font-size: 9pt;
+    border: none;
+    border-bottom: 2px solid transparent;
+    margin: 4px 4px 0 4px;
+    padding: 8px 10px;
+    font-size: 9.5pt;
     font-weight: 500;
-}}
-QTabBar#inspectorTabBar::tab:first {{
-    margin-left: 6px;
-}}
-QTabBar#inspectorTabBar::tab:last {{
-    margin-right: 6px;
 }}
 QTabBar#inspectorTabBar::tab:hover {{
     color: {TEXT};
-    background-color: {SURFACE};
 }}
 QTabBar#inspectorTabBar::tab:selected {{
     color: {TEXT};
-    background-color: {ACCENT_SOFT};
-    border-color: {ACCENT_DIM};
+    border-bottom: 2px solid {TEXT};
 }}
 
-/* ---- menus ---- */
+/* ---- menus : popovers clairs, arrondis, sans ombre portée Qt ---- */
 QMenuBar {{
-    background-color: {PANEL_BG};
-    border-bottom: 1px solid {BORDER};
+    background-color: {BACKGROUND};
+    border: none;
+    padding: 2px 4px;
 }}
 QMenuBar::item {{
-    padding: 5px 9px;
+    color: {TEXT_MUTED};
+    padding: 4px 8px;
+    border-radius: 4px;
     background: transparent;
 }}
-QMenuBar::item:selected, QMenu::item:selected {{
+QMenuBar::item:selected {{
     background-color: {SURFACE};
     color: {TEXT};
 }}
 QMenu {{
-    background-color: {PANEL_BG};
+    background-color: {ELEVATED};
     border: 1px solid {BORDER};
-    padding: 4px;
+    border-radius: 6px;
+    padding: 5px;
 }}
 QMenu::item {{
-    padding: 6px 28px 6px 10px;
+    color: {TEXT};
+    padding: 5px 24px 5px 8px;
     border-radius: 4px;
+}}
+QMenu::item:selected {{
+    background-color: {SURFACE};
+    color: {TEXT};
+}}
+QMenu::item:disabled {{
+    color: {TEXT_MUTED};
 }}
 QMenu::separator {{
     height: 1px;
     background: {BORDER};
-    margin: 4px 6px;
+    margin: 5px 2px;
+}}
+QMenu::icon {{
+    padding-left: 6px;
 }}
 
-/* ---- barres de défilement ---- */
+/* ---- barres de défilement fines ---- */
 QScrollBar:vertical {{
     background: transparent;
-    width: 10px;
-    margin: 0;
+    width: 9px;
+    margin: 2px;
 }}
 QScrollBar::handle:vertical {{
-    background: {BORDER};
-    border-radius: 5px;
-    min-height: 24px;
-}}
-QScrollBar::handle:vertical:hover {{
-    background: {TEXT_MUTED};
+    background: {SCROLL_THUMB};
+    border-radius: 2px;
+    min-height: 28px;
 }}
 QScrollBar:horizontal {{
     background: transparent;
-    height: 10px;
-    margin: 0;
+    height: 9px;
+    margin: 2px;
 }}
 QScrollBar::handle:horizontal {{
-    background: {BORDER};
-    border-radius: 5px;
-    min-width: 24px;
+    background: {SCROLL_THUMB};
+    border-radius: 2px;
+    min-width: 28px;
 }}
-QScrollBar::handle:horizontal:hover {{
+QScrollBar::handle:hover {{
     background: {TEXT_MUTED};
 }}
 QScrollBar::add-line, QScrollBar::sub-line {{
@@ -575,33 +593,37 @@ QScrollBar::add-page, QScrollBar::sub-page {{
 QSplitter::handle {{
     background-color: {BORDER};
 }}
-QSplitter::handle:horizontal {{ width: 2px; }}
-QSplitter::handle:vertical {{ height: 2px; }}
+QSplitter::handle:horizontal {{ width: 1px; }}
+QSplitter::handle:vertical {{ height: 1px; }}
 
 QDockWidget {{
     titlebar-close-icon: none;
     titlebar-normal-icon: none;
 }}
 QDockWidget::title {{
-    background-color: {PANEL_BG};
-    padding: 5px 10px;
+    background-color: {BACKGROUND};
+    border-top: 1px solid {BORDER};
+    padding: 6px 12px;
     color: {TEXT_MUTED};
 }}
 
 QStatusBar {{
-    background-color: {PANEL_BG};
+    background-color: {BACKGROUND};
     color: {TEXT_MUTED};
     border-top: 1px solid {BORDER};
+}}
+QStatusBar::item {{
+    border: none;
 }}
 
 QProgressBar {{
     background-color: {SURFACE};
     border: none;
-    border-radius: 5px;
+    border-radius: 3px;
 }}
 QProgressBar::chunk {{
     background-color: {ACCENT};
-    border-radius: 5px;
+    border-radius: 3px;
 }}
 
 QLabel {{
@@ -610,42 +632,62 @@ QLabel {{
 }}
 
 QToolTip {{
-    background-color: {SURFACE};
-    color: {TEXT};
-    border: 1px solid {BORDER};
-    padding: 4px 6px;
+    background-color: #0f0f0f;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 4px 7px;
 }}
 
-/* ---- accueil ---- */
-QWidget#welcomeRecentCard {{
-    background-color: {PANEL_BG};
-    border: 1px solid {BORDER};
-    border-radius: 10px;
+QCheckBox, QRadioButton {{
+    background: transparent;
+    spacing: 7px;
 }}
-QLabel#welcomeRecentTitle {{
+
+/* ---- page d'accueil façon page Notion ---- */
+QWidget#welcomeColumn {{
+    background: transparent;
+}}
+QLabel#welcomeTitle {{
     color: {TEXT};
-    font-size: 9pt;
-    font-weight: 600;
+    font-size: 30pt;
+    font-weight: 700;
 }}
-QLabel#welcomeRecentHint {{
+QLabel#welcomeSubtitle {{
     color: {TEXT_MUTED};
-    font-size: 9pt;
+    font-size: 11pt;
 }}
 QPushButton#welcomeRecentButton {{
     color: {TEXT};
     background-color: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    padding: 7px 9px;
+    border: none;
+    border-radius: 4px;
+    padding: 6px 8px;
     text-align: left;
 }}
 QPushButton#welcomeRecentButton:hover {{
     background-color: {SURFACE};
-    border-color: {BORDER};
 }}
 
-QMessageBox, QInputDialog, QFileDialog {{
-    background-color: {PANEL_BG};
+/* ---- inspecteur de commit : titre de page + propriétés ---- */
+QLabel#pageTitle {{
+    color: {TEXT};
+    font-size: 13pt;
+    font-weight: 700;
+}}
+QLabel#propertyName {{
+    color: {TEXT_MUTED};
+}}
+QLabel#propertyValue {{
+    color: {TEXT};
+}}
+QLabel#monoValue {{
+    color: {TEXT_MUTED};
+    font-family: "{MONO_FONT_FAMILY}", monospace;
+}}
+
+QMessageBox, QInputDialog, QFileDialog, QDialog {{
+    background-color: {BACKGROUND};
 }}
 """
 
