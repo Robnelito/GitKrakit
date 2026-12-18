@@ -16,7 +16,6 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from gitkrakit import theme
 from gitkrakit.core import PENDING_PUSH_SHA, CommitInfo, FileStatus, UnpushedInfo
 from gitkrakit.ui.icons import status_icon
 
@@ -28,43 +27,41 @@ class DetailsPanel(QWidget):
         super().__init__(parent)
         self._current_sha: str | None = None
         layout = QVBoxLayout(self)
-        layout.setSpacing(8)
+        layout.setContentsMargins(16, 14, 12, 10)
+        layout.setSpacing(6)
 
         self.sha_label = QLabel("Sélectionne un commit dans le graphe")
-        self.sha_label.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-family: '{theme.MONO_FONT_FAMILY}', monospace;"
-        )
+        self.sha_label.setObjectName("monoValue")
         self.sha_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.sha_label)
 
+        # Message présenté comme le titre d'une page Notion.
         self.message_frame = QFrame()
-        self.message_frame.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border: 1px solid {theme.BORDER};"
-            "border-radius: 6px;"
-        )
+        self.message_frame.setStyleSheet("background: transparent; border: none;")
         frame_layout = QVBoxLayout(self.message_frame)
+        frame_layout.setContentsMargins(0, 2, 0, 6)
         self.message_label = QLabel("")
+        self.message_label.setObjectName("pageTitle")
         self.message_label.setWordWrap(True)
-        self.message_label.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 11pt; background: transparent; border: none;"
-        )
+        self.message_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         frame_layout.addWidget(self.message_label)
         self.message_frame.hide()
         layout.addWidget(self.message_frame)
 
         self.author_label = QLabel("")
+        self.author_label.setObjectName("propertyValue")
         self.author_label.setWordWrap(True)
         self.author_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.author_label)
 
         self.parents_label = QLabel("")
-        self.parents_label.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-family: '{theme.MONO_FONT_FAMILY}', monospace;"
-        )
+        self.parents_label.setObjectName("monoValue")
         self.parents_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         layout.addWidget(self.parents_label)
 
         self.files_label = QLabel("")
+        self.files_label.setObjectName("sectionTitle")
+        layout.addSpacing(10)
         layout.addWidget(self.files_label)
 
         self.files_list = QListWidget()
@@ -74,19 +71,6 @@ class DetailsPanel(QWidget):
         layout.addWidget(self.files_list, stretch=1)
 
     def apply_theme(self) -> None:
-        self.sha_label.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-family: '{theme.MONO_FONT_FAMILY}', monospace;"
-        )
-        self.message_frame.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border: 1px solid {theme.BORDER};"
-            "border-radius: 6px;"
-        )
-        self.message_label.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 11pt; background: transparent; border: none;"
-        )
-        self.parents_label.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-family: '{theme.MONO_FONT_FAMILY}', monospace;"
-        )
         for index in range(self.files_list.count()):
             item = self.files_list.item(index)
             item.setIcon(status_icon(item.toolTip()))
@@ -98,7 +82,7 @@ class DetailsPanel(QWidget):
     def show_unpushed(self, info: UnpushedInfo, files: list[FileStatus]) -> None:
         """Fichiers que le prochain push enverra (cumul des commits locaux)."""
         self._current_sha = PENDING_PUSH_SHA
-        self.sha_label.setText("À POUSSER")
+        self.sha_label.setText("À pousser")
         self.sha_label.setToolTip(info.head_sha)
         target = info.upstream or "nouvelle branche"
         self.message_label.setText(f"{info.count} commit(s) → {target}")
@@ -110,7 +94,7 @@ class DetailsPanel(QWidget):
 
     def show_commit(self, commit: CommitInfo, files: list[FileStatus]) -> None:
         self._current_sha = commit.sha
-        self.sha_label.setText(f"COMMIT {commit.short_sha}")
+        self.sha_label.setText(f"Commit {commit.short_sha}")
         self.sha_label.setToolTip(commit.sha)
         self.message_label.setText(commit.message)
         self.message_frame.show()

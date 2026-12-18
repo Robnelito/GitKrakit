@@ -89,23 +89,16 @@ class CommitRowItem(QGraphicsRectItem):
         self._view = view
         self._hovered = False
 
-        # Neutral zebra striping keeps long histories readable without
-        # competing with lane colors.
+        # Lignes plates façon base de données Notion : aucun zébrage, survol
+        # gris chaud et sélection bleu pâle.
         if node.is_pending:
-            base = QColor(theme.ACCENT_DIM)
-            base.setAlpha(40)
+            base = QColor(theme.ACCENT_SOFT)
         else:
-            base = QColor(theme.PANEL_BG)
-            base.setAlpha(34 if node.row % 2 else 0)
+            base = QColor(theme.BACKGROUND)
+            base.setAlpha(0)
         self._base_brush = QBrush(base)
-
-        hover = QColor(theme.SURFACE)
-        hover.setAlpha(150)
-        self._hover_brush = QBrush(hover)
-
-        selected = QColor(theme.ACCENT_DIM)
-        selected.setAlpha(110)
-        self._selected_brush = QBrush(selected)
+        self._hover_brush = QBrush(QColor(theme.SURFACE))
+        self._selected_brush = QBrush(QColor(theme.ACCENT_SOFT))
 
         self.setPen(QPen(Qt.NoPen))
         self.setZValue(0)
@@ -511,14 +504,13 @@ class GraphView(QGraphicsView):
         height = metrics.height() + 4
 
         path = QPainterPath()
-        path.addRoundedRect(QRectF(x, y_center - height / 2, width, height), 5, 5)
+        path.addRoundedRect(QRectF(x, y_center - height / 2, width, height), 3, 3)
         chip = QGraphicsPathItem(path)
+        # Pastille façon tag Notion : fond teinté plein, sans contour.
         background = QColor(color)
-        background.setAlpha(46)
+        background.setAlpha(56)
         chip.setBrush(QBrush(background))
-        outline = QColor(color)
-        outline.setAlpha(190)
-        chip.setPen(QPen(outline, 1))
+        chip.setPen(QPen(Qt.NoPen))
         chip.setZValue(4)
         chip.setToolTip(tooltip or text)
         self._scene.addItem(chip)
@@ -552,7 +544,7 @@ def _col_label(text: str, tooltip: str) -> QLabel:
 
 def _style_col_label(label: QLabel) -> None:
     label.setStyleSheet(
-        f"color: {theme.TEXT_MUTED}; font-size: 8.5pt; font-weight: 600;"
+        f"color: {theme.TEXT_MUTED}; font-size: 9pt; font-weight: 500;"
         "background: transparent; border: none; padding: 0 10px;"
     )
 
@@ -580,7 +572,7 @@ class GraphPanel(QWidget):
         self._header.setObjectName("commitTableHeader")
         self._header.setFixedHeight(34)
         self._header.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border-bottom: 1px solid {theme.BORDER};"
+            f"background-color: {theme.BACKGROUND}; border-bottom: 1px solid {theme.BORDER};"
         )
         header_layout = QHBoxLayout(self._header)
         header_layout.setContentsMargins(0, 0, 0, 0)
@@ -591,7 +583,7 @@ class GraphPanel(QWidget):
         self.header_splitter.setChildrenCollapsible(False)
         self.header_splitter.setStyleSheet(
             "QSplitter::handle { background-color: transparent; "
-            f"border-left: 1px solid {theme.BORDER}; margin: 8px 2px; }}"
+            f"border-left: 1px solid {theme.BORDER}; margin: 0 2px; }}"
             "QSplitter::handle:hover { background-color: transparent; "
             f"border-left-color: {theme.ACCENT}; }}"
         )
@@ -664,13 +656,13 @@ class GraphPanel(QWidget):
 
     def apply_theme(self) -> None:
         self._header.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border-bottom: 1px solid {theme.BORDER};"
+            f"background-color: {theme.BACKGROUND}; border-bottom: 1px solid {theme.BORDER};"
         )
         for label in (self._ref_header, self._graph_header, self._msg_header, self._date_header):
             _style_col_label(label)
         self.header_splitter.setStyleSheet(
             "QSplitter::handle { background-color: transparent; "
-            f"border-left: 1px solid {theme.BORDER}; margin: 8px 2px; }}"
+            f"border-left: 1px solid {theme.BORDER}; margin: 0 2px; }}"
             "QSplitter::handle:hover { background-color: transparent; "
             f"border-left-color: {theme.ACCENT}; }}"
         )

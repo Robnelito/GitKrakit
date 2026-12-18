@@ -186,11 +186,11 @@ class MainWindow(QMainWindow):
     def _build_toolbar(self) -> None:
         toolbar = QToolBar("Actions principales")
         toolbar.setObjectName("mainToolbar")
-        toolbar.setIconSize(QSize(20, 20))
+        toolbar.setIconSize(QSize(16, 16))
         toolbar.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         toolbar.setMovable(False)
         toolbar.setFloatable(False)
-        toolbar.setMinimumHeight(50)
+        toolbar.setMinimumHeight(42)
         self.addToolBar(toolbar)
 
         self.open_action = QAction(icons.toolbar_icon("open"), "Ouvrir", self)
@@ -391,7 +391,9 @@ class MainWindow(QMainWindow):
         self._gitflow_init_action.setIcon(icons.app_icon("gitflow"))
         for action in self._gitflow_start_actions:
             action.setIcon(icons.app_icon("plus"))
-        self._welcome_open_button.setIcon(icons.app_icon("open"))
+        self._welcome_open_button.setIcon(icons.app_icon("open", "#ffffff"))
+        self._welcome_icon.setPixmap(icons.app_icon("repo", theme.TEXT_MUTED, 56).pixmap(56, 56))
+        self._refresh_welcome_recents()
         self._right_panel.setTabIcon(0, icons.app_icon("staging"))
         self._right_panel.setTabIcon(1, icons.app_icon("details"))
         self._quit_action.setIcon(icons.app_icon("close"))
@@ -401,21 +403,10 @@ class MainWindow(QMainWindow):
         self._check_updates_action.setIcon(icons.app_icon("refresh"))
         self._update_banner.apply_theme()
 
-        self._welcome_title.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 28pt; font-weight: 700;"
-        )
-        self._welcome_subtitle.setStyleSheet(
-            f"color: {theme.TEXT_MUTED}; font-size: 11pt;"
-        )
         self._diff_header.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border-bottom: 1px solid {theme.BORDER};"
+            f"background-color: {theme.BACKGROUND}; border-bottom: 1px solid {theme.BORDER};"
         )
         self._diff_close_btn.setIcon(icons.toolbar_icon("back"))
-        self._diff_close_btn.setStyleSheet(
-            "QToolButton { border: 1px solid " + theme.BORDER + "; background: " + theme.SURFACE + ";"
-            f" color: {theme.TEXT}; padding: 3px 10px; border-radius: 5px; }}"
-            f"QToolButton:hover {{ background-color: {theme.BORDER}; border-color: {theme.ACCENT}; }}"
-        )
         self._busy_label.setStyleSheet(f"color: {theme.TEXT}; padding-left: 8px;")
         self._version_label.setStyleSheet(f"color: {theme.TEXT_MUTED}; padding: 0 8px;")
 
@@ -453,14 +444,14 @@ class MainWindow(QMainWindow):
         group = QWidget()
         group.setObjectName("toolbarGroup")
         layout = QHBoxLayout(group)
-        layout.setContentsMargins(3, 3, 3, 3)
-        layout.setSpacing(1)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(2)
         for button in buttons:
             layout.addWidget(button)
         return group
 
     @staticmethod
-    def _toolbar_gap(width: int = 10) -> QWidget:
+    def _toolbar_gap(width: int = 14) -> QWidget:
         gap = QWidget()
         gap.setObjectName("toolbarGap")
         gap.setFixedWidth(width)
@@ -505,10 +496,10 @@ class MainWindow(QMainWindow):
         right_panel.setDocumentMode(True)
         right_panel.setAccessibleName("Inspecteur du dépôt")
         right_panel.tabBar().setObjectName("inspectorTabBar")
-        right_panel.tabBar().setExpanding(True)
+        right_panel.tabBar().setExpanding(False)
         right_panel.tabBar().setDrawBase(False)
         right_panel.tabBar().setUsesScrollButtons(False)
-        right_panel.setIconSize(QSize(17, 17))
+        right_panel.setIconSize(QSize(15, 15))
 
         self.staging_panel = StagingPanel()
         self.staging_panel.stage_requested.connect(self._stage)
@@ -541,53 +532,60 @@ class MainWindow(QMainWindow):
         self.setCentralWidget(central)
 
     def _build_welcome_page(self) -> QWidget:
+        """Accueil façon page Notion : colonne centrée, contenu aligné à gauche."""
         page = QWidget()
-        layout = QVBoxLayout(page)
-        layout.setContentsMargins(32, 32, 32, 32)
+        outer = QHBoxLayout(page)
+        outer.setContentsMargins(48, 0, 48, 0)
+        outer.addStretch(1)
+
+        column = QWidget()
+        column.setObjectName("welcomeColumn")
+        column.setMaximumWidth(640)
+        column.setMinimumWidth(360)
+        column.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Preferred)
+        layout = QVBoxLayout(column)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
         layout.addStretch(1)
 
+        self._welcome_icon = QLabel()
+        self._welcome_icon.setPixmap(icons.app_icon("repo", theme.TEXT_MUTED, 56).pixmap(56, 56))
+        layout.addWidget(self._welcome_icon)
+        layout.addSpacing(14)
+
         self._welcome_title = QLabel("GitKrakit")
-        self._welcome_title.setAlignment(Qt.AlignCenter)
-        self._welcome_title.setStyleSheet(
-            f"color: {theme.TEXT}; font-size: 28pt; font-weight: 700;"
-        )
+        self._welcome_title.setObjectName("welcomeTitle")
         layout.addWidget(self._welcome_title)
+        layout.addSpacing(4)
 
         self._welcome_subtitle = QLabel(
             "Visualise l'historique, prépare tes commits et garde tes branches synchronisées."
         )
-        self._welcome_subtitle.setAlignment(Qt.AlignCenter)
+        self._welcome_subtitle.setObjectName("welcomeSubtitle")
         self._welcome_subtitle.setWordWrap(True)
-        self._welcome_subtitle.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 11pt;")
         layout.addWidget(self._welcome_subtitle)
+        layout.addSpacing(22)
 
-        self._welcome_open_button = QPushButton(icons.app_icon("open"), "Ouvrir un dépôt Git")
+        self._welcome_open_button = QPushButton(icons.app_icon("open", "#ffffff"), "Ouvrir un dépôt Git")
         self._welcome_open_button.setObjectName("primaryButton")
-        self._welcome_open_button.setIconSize(QSize(18, 18))
-        self._welcome_open_button.setMinimumWidth(190)
+        self._welcome_open_button.setIconSize(QSize(16, 16))
+        self._welcome_open_button.setCursor(Qt.PointingHandCursor)
         self._welcome_open_button.setToolTip("Choisir un dossier contenant un dépôt Git")
         self._welcome_open_button.clicked.connect(self.open_repo_dialog)
-        button_row = QHBoxLayout()
-        button_row.addStretch(1)
-        button_row.addWidget(self._welcome_open_button)
-        button_row.addStretch(1)
-        layout.addSpacing(12)
-        layout.addLayout(button_row)
+        layout.addWidget(self._welcome_open_button, alignment=Qt.AlignLeft)
+        layout.addSpacing(32)
 
         self._welcome_recent_card = QWidget()
-        self._welcome_recent_card.setObjectName("welcomeRecentCard")
+        self._welcome_recent_card.setObjectName("welcomeColumn")
         self._welcome_recent_layout = QVBoxLayout(self._welcome_recent_card)
-        self._welcome_recent_layout.setContentsMargins(12, 10, 12, 10)
-        self._welcome_recent_layout.setSpacing(2)
+        self._welcome_recent_layout.setContentsMargins(0, 0, 0, 0)
+        self._welcome_recent_layout.setSpacing(1)
         self._refresh_welcome_recents()
-        layout.addSpacing(18)
-        layout.addWidget(self._welcome_recent_card, alignment=Qt.AlignHCenter)
-
-        hint = QLabel("Astuce : tu peux aussi épingler tes dépôts dans un espace de travail, à gauche.")
-        hint.setAlignment(Qt.AlignCenter)
-        hint.setWordWrap(True)
-        layout.addWidget(hint)
+        layout.addWidget(self._welcome_recent_card)
         layout.addStretch(2)
+
+        outer.addWidget(column, stretch=4)
+        outer.addStretch(1)
         return page
 
     def _refresh_welcome_recents(self) -> None:
@@ -600,21 +598,22 @@ class MainWindow(QMainWindow):
             if widget := item.widget():
                 widget.deleteLater()
 
-        title = QLabel("REPRENDRE LE TRAVAIL")
-        title.setObjectName("welcomeRecentTitle")
+        title = QLabel("Récents")
+        title.setObjectName("sectionTitle")
         layout.addWidget(title)
+        layout.addSpacing(4)
         recent_paths = self.workspace_manager.recent[:4]
         if not recent_paths:
             hint = QLabel("Tes dépôts ouverts récemment apparaîtront ici.")
-            hint.setObjectName("welcomeRecentHint")
+            hint.setObjectName("sectionTitle")
             layout.addWidget(hint)
             return
 
         for repo_path in recent_paths:
-            button = QPushButton(icons.app_icon("repo", theme.ACCENT, 16), Path(repo_path).name)
+            button = QPushButton(icons.app_icon("repo", theme.TEXT_MUTED, 16), Path(repo_path).name)
             button.setObjectName("welcomeRecentButton")
             button.setIconSize(QSize(16, 16))
-            button.setMinimumWidth(280)
+            button.setCursor(Qt.PointingHandCursor)
             button.setToolTip(repo_path)
             button.setAccessibleName(f"Ouvrir le dépôt récent {repo_path}")
             button.clicked.connect(lambda _checked=False, path=repo_path: self.open_repo(path))
@@ -630,10 +629,10 @@ class MainWindow(QMainWindow):
 
         self._diff_header = QWidget()
         self._diff_header.setStyleSheet(
-            f"background-color: {theme.PANEL_BG}; border-bottom: 1px solid {theme.BORDER};"
+            f"background-color: {theme.BACKGROUND}; border-bottom: 1px solid {theme.BORDER};"
         )
         bar_layout = QHBoxLayout(self._diff_header)
-        bar_layout.setContentsMargins(4, 4, 4, 4)
+        bar_layout.setContentsMargins(8, 5, 8, 5)
 
         self._diff_close_btn = QToolButton()
         self._diff_close_btn.setIcon(icons.toolbar_icon("back"))
@@ -641,11 +640,7 @@ class MainWindow(QMainWindow):
         self._diff_close_btn.setToolButtonStyle(Qt.ToolButtonTextBesideIcon)
         self._diff_close_btn.setToolTip("Fermer le diff et revenir au graphe")
         self._diff_close_btn.setCursor(Qt.PointingHandCursor)
-        self._diff_close_btn.setStyleSheet(
-            "QToolButton { border: 1px solid " + theme.BORDER + "; background: " + theme.SURFACE + ";"
-            f" color: {theme.TEXT}; padding: 3px 10px; border-radius: 5px; }}"
-            f"QToolButton:hover {{ background-color: {theme.BORDER}; border-color: {theme.ACCENT}; }}"
-        )
+        self._diff_close_btn.setAutoRaise(True)
         self._diff_close_btn.clicked.connect(self._close_diff)
         bar_layout.addWidget(self._diff_close_btn)
         bar_layout.addStretch(1)

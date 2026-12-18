@@ -87,10 +87,10 @@ class ToggleSwitch(QAbstractButton):
 
         track_rect = QRectF(0.5, 0.5, self.TRACK_WIDTH - 1, self.TRACK_HEIGHT - 1)
         radius = track_rect.height() / 2
-        # Piste éteinte en BORDER, pas en SURFACE : la ligne de préférence est
-        # déjà en SURFACE et l'interrupteur s'y fondrait.
-        track = _mix(QColor(theme.BORDER), QColor(theme.ACCENT), self._offset)
-        border = _mix(QColor(theme.BORDER), QColor(theme.ACCENT), self._offset)
+        # Piste éteinte en gris chaud (comme les interrupteurs de Notion) :
+        # BORDER serait presque invisible sur le fond de page.
+        track = _mix(QColor(theme.SCROLL_THUMB), QColor(theme.ACCENT), self._offset)
+        border = _mix(QColor(theme.SCROLL_THUMB), QColor(theme.ACCENT), self._offset)
         knob = QColor(theme.HIGHLIGHT)
         if not self.isEnabled():
             track.setAlpha(110)
@@ -137,8 +137,8 @@ class PreferencesDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setSpacing(10)
 
-        title = QLabel("AGENTS ACP")
-        title.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-weight: 700; letter-spacing: 1px;")
+        title = QLabel("Agents ACP")
+        title.setStyleSheet(f"color: {theme.TEXT}; font-size: 12pt; font-weight: 600;")
         layout.addWidget(title)
 
         intro = QLabel(
@@ -176,11 +176,11 @@ class PreferencesDialog(QDialog):
         row = QFrame()
         row.setObjectName("preferenceRow")
         row.setStyleSheet(
-            f"#preferenceRow {{ background-color: {theme.SURFACE};"
-            f" border: 1px solid {theme.BORDER}; border-radius: 8px; }}"
+            "#preferenceRow { background-color: transparent; border: none;"
+            f" border-bottom: 1px solid {theme.BORDER}; border-radius: 0; }}"
         )
         row_layout = QHBoxLayout(row)
-        row_layout.setContentsMargins(12, 10, 12, 10)
+        row_layout.setContentsMargins(2, 10, 2, 10)
         row_layout.setSpacing(12)
 
         text_layout = QVBoxLayout()

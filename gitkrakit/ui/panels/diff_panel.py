@@ -188,7 +188,7 @@ class DiffPanel(QWidget):
         self._current_diff_text = ""
         self._current_file_path = ""
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setContentsMargins(0, 8, 0, 0)
         layout.setSpacing(6)
 
         self.title_label = QLabel("Clique un fichier pour voir son diff")
@@ -200,6 +200,7 @@ class DiffPanel(QWidget):
         self.summary_label.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
         self.summary_label.setStyleSheet(f"color: {theme.TEXT_MUTED}; font-size: 9pt;")
         title_row = QHBoxLayout()
+        title_row.setContentsMargins(14, 0, 14, 0)
         title_row.addWidget(self.title_label, stretch=1)
         title_row.addWidget(self.summary_label)
         layout.addLayout(title_row)
@@ -236,8 +237,8 @@ class DiffPanel(QWidget):
 
     def _apply_table_style(self) -> None:
         self.table.setStyleSheet(
-            f"QTableView {{ background-color: {theme.BACKGROUND}; border: 1px solid {theme.BORDER}; "
-            "border-radius: 6px; gridline-color: transparent; }"
+            f"QTableView {{ background-color: {theme.BACKGROUND}; border: none; "
+            f"border-top: 1px solid {theme.BORDER}; gridline-color: transparent; }}"
             "QTableView::item { padding: 0px 6px; }"
         )
 

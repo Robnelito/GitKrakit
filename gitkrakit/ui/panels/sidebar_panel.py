@@ -93,38 +93,18 @@ def _make_tree() -> QTreeWidget:
     return tree
 
 
-def _group_header(text: str, accent: str) -> QWidget:
-    """Compact title row separating repositories from Git references."""
+def _group_header(text: str) -> QWidget:
+    """Titre de section discret, à la manière des sections de la barre latérale Notion."""
     header = QWidget()
     header.setObjectName("sidebarGroupHeader")
     layout = QHBoxLayout(header)
-    layout.setContentsMargins(12, 9, 10, 6)
-    layout.setSpacing(8)
-
-    dot = QLabel()
-    dot.setObjectName("sidebarAccentDot")
-    dot.setFixedSize(5, 5)
-    dot.setStyleSheet(f"background-color: {accent}; border-radius: 2px;")
-    layout.addWidget(dot, alignment=Qt.AlignVCenter)
-
+    layout.setContentsMargins(12, 12, 10, 4)
+    layout.setSpacing(0)
     label = QLabel(text)
-    label.setObjectName("sidebarGroupTitle")
-    font = QFont(theme.UI_FONT_FAMILY, 9)
-    font.setWeight(QFont.DemiBold)
-    label.setFont(font)
-    label.setStyleSheet(f"color: {theme.TEXT}; background: transparent;")
+    label.setObjectName("sectionTitle")
     layout.addWidget(label)
     layout.addStretch(1)
     return header
-
-
-def _style_group_header(header: QWidget, accent: str) -> None:
-    dot = header.findChild(QLabel, "sidebarAccentDot")
-    label = header.findChild(QLabel, "sidebarGroupTitle")
-    if dot is not None:
-        dot.setStyleSheet(f"background-color: {accent}; border-radius: 2px;")
-    if label is not None:
-        label.setStyleSheet(f"color: {theme.TEXT}; background: transparent;")
 
 
 class SidebarPanel(QWidget):
@@ -154,30 +134,37 @@ class SidebarPanel(QWidget):
         self._collapsed_refs: set[str] = preferences.collapsed_sidebar_folders()
         self._rebuilding_refs = False
 
+        self.setObjectName("sidebarPanel")
+        self.setAttribute(Qt.WA_StyledBackground, True)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(4)
+        layout.setSpacing(0)
 
         self.filter_edit = QLineEdit()
         self.filter_edit.setObjectName("sidebarFilter")
-        self.filter_edit.setPlaceholderText("Filtrer…")
+        self.filter_edit.setPlaceholderText("Rechercher")
         self.filter_edit.setClearButtonEnabled(True)
         self.filter_edit.setAccessibleName("Filtrer la barre latérale")
         self.filter_edit.setToolTip("Filtrer simultanément les dépôts, branches et tags")
         self.filter_edit.setContentsMargins(0, 0, 0, 0)
         self.filter_edit.textChanged.connect(self._apply_filter)
+        self._filter_icon = self.filter_edit.addAction(
+            app_icon("search", theme.TEXT_MUTED, 16), QLineEdit.LeadingPosition
+        )
         margin_wrap = QWidget()
+        margin_wrap.setObjectName("sidebarSection")
         margin_layout = QVBoxLayout(margin_wrap)
-        margin_layout.setContentsMargins(10, 10, 10, 4)
+        margin_layout.setContentsMargins(8, 8, 8, 0)
         margin_layout.addWidget(self.filter_edit)
         layout.addWidget(margin_wrap)
 
         # --- zone 1 : gestion de répertoires (espaces de travail, récents) ---
         repos_widget = QWidget()
+        repos_widget.setObjectName("sidebarSection")
         repos_layout = QVBoxLayout(repos_widget)
         repos_layout.setContentsMargins(0, 0, 0, 0)
         repos_layout.setSpacing(0)
-        self._repos_header = _group_header("Dépôts", theme.ACCENT)
+        self._repos_header = _group_header("Dépôts")
         repos_layout.addWidget(self._repos_header)
         self.repos_tree = _make_tree()
         self.repos_tree.setAccessibleName("Dépôts et espaces de travail")
@@ -191,10 +178,11 @@ class SidebarPanel(QWidget):
 
         # --- zone 2 : objets Git du dépôt ouvert (gitflow, branches, tags) ---
         refs_widget = QWidget()
+        refs_widget.setObjectName("sidebarSection")
         refs_layout = QVBoxLayout(refs_widget)
         refs_layout.setContentsMargins(0, 0, 0, 0)
         refs_layout.setSpacing(0)
-        self._refs_header = _group_header("Branches et tags", theme.LANE_COLORS[0])
+        self._refs_header = _group_header("Branches et tags")
         refs_layout.addWidget(self._refs_header)
         self.refs_tree = _make_tree()
         self.refs_tree.setAccessibleName("Branches, tags et Git Flow")
@@ -223,8 +211,7 @@ class SidebarPanel(QWidget):
         self.refresh()
 
     def apply_theme(self) -> None:
-        _style_group_header(self._repos_header, theme.ACCENT)
-        _style_group_header(self._refs_header, theme.LANE_COLORS[0])
+        self._filter_icon.setIcon(app_icon("search", theme.TEXT_MUTED, 16))
         self._splitter.setStyleSheet(
             f"QSplitter::handle {{ background-color: {theme.BORDER}; }}"
         )
@@ -505,28 +492,24 @@ class SidebarPanel(QWidget):
         if self._active_repo_path is None or not _same_path(repo_path, self._active_repo_path):
             return False
         item.setIcon(0, app_icon("repo", theme.ACCENT, 16))
-        item.setForeground(0, QBrush(QColor(theme.ACCENT)))
+        item.setForeground(0, QBrush(QColor(theme.TEXT)))
         font = item.font(0)
-        font.setBold(True)
+        font.setWeight(QFont.DemiBold)
         item.setFont(0, font)
-        tint = QColor(theme.ACCENT)
-        tint.setAlpha(35)
-        item.setBackground(0, QBrush(tint))
-        item.setBackground(1, QBrush(tint))
+        item.setBackground(0, QBrush(QColor(theme.SURFACE)))
+        item.setBackground(1, QBrush(QColor(theme.SURFACE)))
         item.setToolTip(0, f"{repo_path}  (dépôt actif)")
         return True
 
     def _mark_if_current(self, item: QTreeWidgetItem, branch: str) -> None:
         if branch == self._current_branch:
             item.setIcon(0, app_icon("branch", theme.ACCENT, 16))
-            item.setForeground(0, QBrush(QColor(theme.ACCENT)))
+            item.setForeground(0, QBrush(QColor(theme.TEXT)))
             font = item.font(0)
-            font.setBold(True)
+            font.setWeight(QFont.DemiBold)
             item.setFont(0, font)
-            tint = QColor(theme.ACCENT)
-            tint.setAlpha(20)
-            item.setBackground(0, QBrush(tint))
-            item.setBackground(1, QBrush(tint))
+            item.setBackground(0, QBrush(QColor(theme.SURFACE)))
+            item.setBackground(1, QBrush(QColor(theme.SURFACE)))
             item.setToolTip(0, f"{branch} — branche actuelle")
 
     def _set_sync_badge(self, item: QTreeWidgetItem, branch_name: str) -> None:
